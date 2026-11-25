@@ -224,10 +224,18 @@ function DatosSolicitud({ setResponse }) {
                             required: true,
                             onChange: (e) => {
                               const attr = e.target.value;
-                              console.log(unidad[attr]);
+                              // Las columnas de los sheets llegan en minúscula.
+                              // Primero se busca en REG 022 (Unidades) y, si no
+                              // está, en REG 088 (Gestoría). Ej: F_DISP_ESTIMADA
+                              const key = attr.toLowerCase();
+                              const valorActual =
+                                unidad[attr] ??
+                                unidad[key] ??
+                                unidad.gestoria?.[key] ??
+                                "";
                               setValue(
                                 `modificaciones.${index}.valor_actual`,
-                                unidad[attr]
+                                valorActual
                               );
                             },
                           })}
