@@ -16,6 +16,12 @@ import { useModal } from "../../context/ModalContext";
 import { useUnidadesGross } from "../../context/UnidadesGrossContext";
 import Button from "../Generales/Buttons";
 import { ss_cambios_atributos } from "../../API/backend";
+
+// Convierte fechas "AAAA-MM-DD" a "DD/MM/AAAA". Cualquier otro valor queda igual.
+const formatFecha = (valor) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor ?? ""));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : valor;
+};
 function DatosSolicitud({ setResponse }) {
   const [filteredData, setFilteredData] = useState([]);
   const { handleModalShow, handleModalClose } = useModal();
@@ -133,7 +139,7 @@ function DatosSolicitud({ setResponse }) {
               <DataField
                 icon={<CalendarDaysIcon className="w-4" />}
                 label={"Fecha entrega"}
-                value={unidad?.gestoria.f_disp_estimada}
+                value={formatFecha(unidad?.gestoria.f_disp_estimada)}
               />
               <DataField
                 icon={<PresentationChartBarIcon className="w-4" />}
@@ -235,7 +241,7 @@ function DatosSolicitud({ setResponse }) {
                                 "";
                               setValue(
                                 `modificaciones.${index}.valor_actual`,
-                                valorActual
+                                formatFecha(valorActual)
                               );
                             },
                           })}
