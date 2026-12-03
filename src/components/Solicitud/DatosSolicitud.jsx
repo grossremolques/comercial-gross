@@ -15,12 +15,27 @@ import { useEffect, useState } from "react";
 import { useModal } from "../../context/ModalContext";
 import { useUnidadesGross } from "../../context/UnidadesGrossContext";
 import Button from "../Generales/Buttons";
-import { ss_cambios_atributos } from "../../API/backend";
+import { ss_cambios_atributos, ss_usados } from "../../API/backend";
 
 // Convierte fechas "AAAA-MM-DD" a "DD/MM/AAAA". Cualquier otro valor queda igual.
 const formatFecha = (valor) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor ?? ""));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : valor;
+};
+// Deja solo los dígitos: "1.0098-26" y 1009826 quedan iguales ("1009826").
+const soloDigitos = (valor) => String(valor ?? "").replace(/\D/g, "");
+// Da formato de trazabilidad: 5003026 -> "5.0030-26".
+const formatTrazabilidad = (valor) =>
+  soloDigitos(valor).replace(/^(\d{1})(\d{4})(\d{2})$/, "$1.$2-$3");
+// Indica si el atributo elegido es "Usado tomado en venta".
+const esAtributoUsado = (id, nombre) => {
+  const idNorm = String(id ?? "").toLowerCase();
+  const nombreNorm = String(nombre ?? "").toLowerCase();
+  return (
+    idNorm.includes("tomado_en_venta") ||
+    idNorm.includes("usado") ||
+    nombreNorm.includes("usado tomado")
+  );
 };
 function DatosSolicitud({ setResponse }) {
   const [filteredData, setFilteredData] = useState([]);
@@ -29,6 +44,7 @@ function DatosSolicitud({ setResponse }) {
   const [search, setSearch] = useState("");
   const [unidad, setUnidad] = useState();
   const [atributos, setAtributos] = useState();
+  const [usados, setUsados] = useState([]);
   const {
     register,
     setValue,
@@ -39,6 +55,7 @@ function DatosSolicitud({ setResponse }) {
   useEffect(() => {
     //getUnidadesGross();
     getAtributos();
+    getUsados();
   }, []);
   useEffect(() => {
     setFilteredData(unidadesGross);
@@ -107,6 +124,26 @@ function DatosSolicitud({ setResponse }) {
   const getAtributos = async () => {
     const res = await ss_cambios_atributos.getData();
     setAtributos(res);
+  };
+  const getUsados = async () => {
+    const res = await ss_usados.getData(true);
+    setUsados(Array.isArray(res) ? res : []);
+  };
+  // Busca en el REG-CO-0188 los usados cuya columna TOMADO_EN_VENTA
+  // coincide con la trazabilidad de la unidad 0 km.
+  // Ej: 1.0098-26 -> "5.0030-26 GROSS BV 3 EJES"
+  const getUsadoTomado = (unidadSel) => {
+    const traz = soloDigitos(unidadSel?.trazabilidad);
+    if (!traz) return "";
+    const encontrados = usados.filter(
+      (item) => soloDigitos(item.tomado_en_venta) === traz
+    );
+    if (encontrados.length === 0) return "Sin usado tomado";
+    return encontrados
+      .map((item) =>
+        `${formatTrazabilidad(item.trazabilidad)} ${item.modelo ?? ""}`.trim()
+      )
+      .join(" / ");
   };
   return (
     <>
@@ -230,6 +267,15 @@ function DatosSolicitud({ setResponse }) {
                             required: true,
                             onChange: (e) => {
                               const attr = e.target.value;
+                              const nombreAttr =
+                                e.target.selectedOptions?.[0]?.text;
+                              if (esAtributoUsado(attr, nombreAttr)) {
+                                setValue(
+                                  `modificaciones.${index}.valor_actual`,
+                                  getUsadoTomado(unidad)
+                                );
+                                return;
+                              }
                               // Las columnas de los sheets llegan en minúscula.
                               // Primero se busca en REG 022 (Unidades) y, si no
                               // está, en REG 088 (Gestoría). Ej: F_DISP_ESTIMADA
