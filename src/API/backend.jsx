@@ -86,3 +86,12 @@ export const ss_fechas = new GoogleSheet({
   rowHead: 1,
   nameSheet: "Registro",
 });
+// REG-CO-0188 Unidades Usadas (hoja "Registro").
+// Se usa para saber qué usado entrega el cliente en cada venta (columna TOMADO_EN_VENTA).
+export const ss_usados = new GoogleSheet({
+  sheetId:
+    import.meta.env.VITE_SS_USADOS ||
+    "1okJLQwvmrwRDJk4t7J0fhyPvTBolRwBAOcGbgqnRV8k",
+  rowHead: 1,
+  nameSheet: "Registro",
+});
